@@ -25,22 +25,57 @@ ros2/        ROS 2 package multi_robot_nav and scripts to run it
 
 ## 2D simulator
 
-Python 3.10 or newer.
+Works on Windows and Ubuntu. You need Git and Python 3.10 or newer.
+
+### Install on Windows
+
+Install [Git](https://git-scm.com/download/win) and [Python](https://www.python.org/downloads/windows/), then in PowerShell:
+
+```powershell
+git clone --recurse-submodules https://github.com/ErroujiOussama/interaction-aware-planning.git
+cd interaction-aware-planning\simulator
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope Process Bypass` and try again.
+
+### Install on Ubuntu
 
 ```bash
-git clone --recurse-submodules --shallow-submodules https://github.com/ErroujiOussama/interaction-aware-planning.git
+sudo apt update
+sudo apt install git python3-venv python3-tk
+git clone --recurse-submodules https://github.com/ErroujiOussama/interaction-aware-planning.git
 cd interaction-aware-planning/simulator
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+```
 
+### Run
+
+The commands are the same on both systems. Run them from `simulator/src`, with the virtual environment active:
+
+```bash
 cd src
 python run.py --list
-python run.py --scenario crossing_4 --planner ibr_mpc
+python run.py --scenario crossing_4 --planner orca
+```
+
+The first command lists the scenarios and planners. The second computes a run, prints its metrics and opens the animation.
+
+More examples:
+
+```bash
 python run.py --scenario doorway_4 --planner ibr_mpc --param H=10
 python run.py --scenario circle_swap_8 --planner orca --save swap.gif --no-show
 python compare.py --planners orca mpc_cv --seeds 0 1 2
 ```
 
-If you cloned without `--recurse-submodules`, run `git submodule update --init`. The submodule is [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics), used for A*, the space-time search and the unicycle controller.
+In a new terminal, activate the environment again before running. If `simulator/lib/PythonRobotics` is empty, run `git submodule update --init`. It contains [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics), used for A*, the space-time search and the unicycle controller.
+
+### Scenarios and planners
 
 Scenarios are YAML files in `simulator/scenarios`: `corridor_2`, `crossing_4`, `doorway_4`, and `circle_swap_4`, `_8` and `_16`. The number is the number of robots. The format is described at the top of `src/scenario.py`.
 
@@ -48,24 +83,38 @@ To add a planner, copy `src/planners/template.py` and register the class in `src
 
 ## ROS 2 and Gazebo
 
-Ubuntu 24.04 (or WSL2), ROS 2 Jazzy, Gazebo Harmonic.
+Needs Ubuntu 24.04, ROS 2 Jazzy and Gazebo Harmonic. On Windows, install Ubuntu 24.04 in WSL2 with `wsl --install -d Ubuntu-24.04`, then run everything below in the Ubuntu terminal.
 
-```bash
-sudo apt install ros-jazzy-ros-gz ros-jazzy-xacro ros-jazzy-robot-state-publisher ros-jazzy-rviz2 \
-                 ros-jazzy-easynav-playground-kobuki-description python3-pip
-pip install --user --break-system-packages --no-deps casadi
+1. Install [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) (`ros-jazzy-desktop`).
 
-# from the root of this repository
-mkdir -p ~/multi_robot_ws/src
-ln -s "$(pwd)/ros2/multi_robot_nav" ~/multi_robot_ws/src/multi_robot_nav
-cd ~/multi_robot_ws
-source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install
-source install/setup.bash
+2. Install the other packages. `ros-jazzy-ros-gz` installs Gazebo.
 
-ros2 launch multi_robot_nav multi_robot.launch.py scenario:=crossing_4 planner:=ibr_mpc rviz:=true
-ros2 launch multi_robot_nav multi_robot.launch.py --show-args
-```
+   ```bash
+   sudo apt install git python3-pip python3-scipy python3-matplotlib python3-colcon-common-extensions \
+                    ros-jazzy-ros-gz ros-jazzy-xacro ros-jazzy-easynav-playground-kobuki-description
+   pip install --user --break-system-packages --no-deps casadi
+   ```
+
+3. Clone and build, in a terminal where the Python environment of the 2D simulator is not active.
+
+   ```bash
+   cd ~
+   git clone --recurse-submodules https://github.com/ErroujiOussama/interaction-aware-planning.git
+   mkdir -p ~/multi_robot_ws/src
+   ln -s ~/interaction-aware-planning/ros2/multi_robot_nav ~/multi_robot_ws/src/multi_robot_nav
+   cd ~/multi_robot_ws
+   source /opt/ros/jazzy/setup.bash
+   colcon build --symlink-install
+   ```
+
+4. Run.
+
+   ```bash
+   source ~/multi_robot_ws/install/setup.bash
+   ros2 launch multi_robot_nav multi_robot.launch.py scenario:=crossing_4 planner:=orca
+   ```
+
+In a new terminal, source both `setup.bash` files again. Add `rviz:=true` to open RViz, or `gui:=false` to run without the Gazebo window. `--show-args` lists all the options. If the simulation is too slow, try `real_time_factor:=0.5`.
 
 Keep `--symlink-install`: the package finds the simulator from its own location. Otherwise set `SIMULATOR_2D` to the path of `simulator/src`.
 
