@@ -1,0 +1,7 @@
+numpy>=1.24
+scipy
+matplotlib>=3.8
+casadi>=3.6      # MPC planners (IPOPT included)
+pyyaml>=6.0
+pillow>=9.0      # GIF export
+pytest
