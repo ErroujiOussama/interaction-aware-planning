@@ -12,7 +12,7 @@ mkdir -p results/logs
 
 for seed in $seeds; do
     for scenario in corridor_2 crossing_4 doorway_4 circle_swap_4 circle_swap_8; do
-        for planner in naive prioritized orca mpc_cv ibr_mpc; do
+        for planner in naive prioritized orca mpc_cv ibr_mpc mpc_cbf; do
             if [ -f "results/logs/${scenario}__${planner}__s${seed}.json" ]; then
                 continue
             fi

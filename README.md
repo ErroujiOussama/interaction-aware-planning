@@ -1,6 +1,6 @@
 # Multi-robot planning
 
-Several mobile robots share a corridor, a crossing or a doorway. Each one has its own goal and does not know the plans of the others. This repository compares four ways to avoid collisions, first in a 2D simulator, then on a fleet of TurtleBot 2 with lidar in Gazebo.
+Several mobile robots share a corridor, a crossing or a doorway. Each one has its own goal and does not know the plans of the others. This repository compares five ways to avoid collisions, first in a 2D simulator, then on a fleet of TurtleBot 2 with lidar in Gazebo.
 
 Research project.
 
@@ -15,6 +15,7 @@ Research project.
 | `orca` | decentralized | each neighbor and wall removes a half-plane of velocities; takes the closest safe velocity to the desired one |
 | `mpc_cv` | decentralized | MPC over 2 s, with neighbors predicted at constant velocity |
 | `ibr_mpc` | decentralized | same MPC, but the closest neighbors are also expected to plan (iterated best response, no communication) |
+| `mpc_cbf` | decentralized | convex MPC with hard safety constraints (control barrier functions); where two robots cannot pass, the closest goes first |
 
 The ROS 2 package runs the same planner classes as the 2D simulator.
 
@@ -84,21 +85,24 @@ Each robot knows the map, its start and its goal. It only uses its own odometry 
 
 2D simulator, 10 seeds per case. A run succeeds if every robot arrives without collision. Time is when the last robot arrives.
 
-| Scenario | `prioritized` | `orca` | `mpc_cv` | `ibr_mpc` |
-|---|---|---|---|---|
-| `corridor_2` | 100 %, 22.6 s | 100 %, 12.6 s | 100 %, 12.2 s | 100 %, 12.2 s |
-| `crossing_4` | 100 %, 14.7 s | 100 %, 17.9 s | 100 %, 14.0 s | 100 %, 12.2 s |
-| `doorway_4` | 100 %, 14.9 s | 60 %, 30.1 s | 20 %, 34.5 s | 20 %, 34.3 s |
-| `circle_swap_4` | 100 %, 11.0 s | 100 %, 10.4 s | 100 %, 8.6 s | 100 %, 8.5 s |
-| `circle_swap_8` | 100 %, 13.1 s | 100 %, 12.4 s | 90 %, 11.6 s | 100 %, 11.0 s |
-| `circle_swap_16` | 100 %, 16.8 s | 100 %, 16.4 s | 0 %, 15.7 s | 20 %, 14.8 s |
+| Scenario | `prioritized` | `orca` | `mpc_cv` | `ibr_mpc` | `mpc_cbf` |
+|---|---|---|---|---|---|
+| `corridor_2` | 100 %, 22.6 s | 100 %, 12.6 s | 100 %, 12.2 s | 100 %, 12.2 s | 100 %, 12.4 s |
+| `crossing_4` | 100 %, 14.7 s | 100 %, 17.9 s | 100 %, 14.0 s | 100 %, 12.2 s | 100 %, 14.2 s |
+| `doorway_4` | 100 %, 14.9 s | 60 %, 30.1 s | 20 %, 34.5 s | 20 %, 34.3 s | 100 %, 12.5 s |
+| `circle_swap_4` | 100 %, 11.0 s | 100 %, 10.4 s | 100 %, 8.6 s | 100 %, 8.5 s | 100 %, 8.4 s |
+| `circle_swap_8` | 100 %, 13.1 s | 100 %, 12.4 s | 90 %, 11.6 s | 100 %, 11.0 s | 100 %, 9.0 s |
+| `circle_swap_16` | 100 %, 16.8 s | 100 %, 16.4 s | 0 %, 15.7 s | 20 %, 14.8 s | 100 %, 12.5 s |
 
-In Gazebo, 17 of 20 runs succeeded (four planners without `naive`, five scenarios, one seed). `orca` got stuck in `doorway_4` and `circle_swap_4`, and `ibr_mpc` touched a wall in `doorway_4`.
+`mpc_cbf` takes about 5 ms per step. `ibr_mpc` is still faster in the crossing.
+
+In Gazebo, with five scenarios and one seed, `mpc_cbf` succeeded in 5 runs out of 5, and the four other planners (without `naive`) in 17 out of 20. `orca` got stuck in `doorway_4` and `circle_swap_4`, and `ibr_mpc` touched a wall in `doorway_4`.
 
 Known limits:
 
-- The MPC planners often block in the doorway. With `H=10` instead of 20, `ibr_mpc` succeeded in 10 runs out of 10.
-- Their collision constraint is soft, and they collide with 16 robots.
+- `mpc_cv` and `ibr_mpc` often block in the doorway, because their target on the path can be behind the wall. `mpc_cbf` only aims at visible points. With the same change, both succeed in 10 runs out of 10; the table shows them without it.
+- The collision constraint of `mpc_cv` and `ibr_mpc` is soft, and they collide with 16 robots.
+- `mpc_cbf` only keeps its safety distance if the other robots follow the same rule.
 - `ibr_mpc` needs 56 to 235 ms per step on average, for a control period of 100 ms.
 - The planners assume robots that can move in any direction. The 2D simulator has a unicycle mode, but it is not reliable.
 
@@ -111,6 +115,7 @@ cd ros2/multi_robot_nav && python3 -m pytest test    # with ROS 2 sourced
 
 ## References
 
+- R. Chandra et al., *Deadlock-free, safe, and decentralized multi-robot navigation in social mini-games via discrete-time control barrier functions*, 2025, [arXiv:2308.10966](https://arxiv.org/abs/2308.10966) (basis of `mpc_cbf`; the differences are listed in `mpc_cbf.py`)
 - J. van den Berg et al., *Reciprocal n-body collision avoidance*, 2011 (ORCA)
 - M. Čáp et al., *Prioritized planning algorithms for trajectory coordination of multiple mobile robots*, 2015
 - C. Schöller et al., *What the constant velocity model can teach us about pedestrian motion prediction*, 2020

@@ -10,11 +10,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 import metrics  # noqa: E402
 import scenario  # noqa: E402
 from planners import PLANNERS  # noqa: E402
+from planners.mpc_cbf import MpcCbfPlanner  # noqa: E402
 from planners.mpc_core import MpcSolver, constant_velocity, straight_plan  # noqa: E402
 from planners.mpc_cv import MpcCvPlanner  # noqa: E402
 from planners.template import TemplatePlanner  # noqa: E402
 from robot import MODELS, Robot, RobotSpec  # noqa: E402
-from simulation import simulate  # noqa: E402
+from simulation import create_planners, simulate  # noqa: E402
 
 
 def run(scenario_name, planner, seed=0):
@@ -83,6 +84,20 @@ def test_orca_succeeds():
 def test_mpc_planners_succeed_in_corridor():
     for planner in ("mpc_cv", "ibr_mpc"):
         assert run("corridor_2", planner)["success"]
+
+
+def test_mpc_cbf_succeeds_everywhere():
+    for name in scenario.available():
+        results = run(name, "mpc_cbf")
+        assert results["success"]
+        assert results["min_clearance"] >= MpcCbfPlanner.defaults["margin"] - 1e-3
+
+
+def test_mpc_cbf_finds_narrow_passages():
+    for name, n_gates in {"doorway_4": 1, "corridor_2": 0, "crossing_4": 0, "circle_swap_8": 0}.items():
+        sc = scenario.load(name)
+        for planner in create_planners(sc.build_world(), "mpc_cbf", None, sc.t_max):
+            assert len(planner.gates) == n_gates
 
 
 def test_ibr_with_one_round_is_mpc_cv():

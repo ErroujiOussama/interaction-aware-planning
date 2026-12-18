@@ -2,6 +2,7 @@
 
 from planners.base import Planner, PlannerContext  # noqa: F401
 from planners.ibr_mpc import IbrMpcPlanner
+from planners.mpc_cbf import MpcCbfPlanner
 from planners.mpc_cv import MpcCvPlanner
 from planners.naive import NaivePlanner
 from planners.orca import OrcaPlanner
@@ -13,6 +14,7 @@ PLANNERS = {
     "orca": OrcaPlanner,
     "mpc_cv": MpcCvPlanner,
     "ibr_mpc": IbrMpcPlanner,
+    "mpc_cbf": MpcCbfPlanner,
 }
 
 

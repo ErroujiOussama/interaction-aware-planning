@@ -31,7 +31,7 @@ import scenario as scenario_module
 
 ARGUMENTS = {
     "scenario": ("corridor_2", "name of a scenario of the 2D simulator"),
-    "planner": ("orca", "naive, prioritized, orca, mpc_cv or ibr_mpc"),
+    "planner": ("orca", "naive, prioritized, orca, mpc_cv, ibr_mpc or mpc_cbf"),
     "planner_params": ("{}", "parameters of the planner, for example '{\"K\": 2}'"),
     "seed": ("0", "noise on the starts"),
     "v_max": ("0.6", "[m/s] maximum speed (0.7 for the real robot)"),
