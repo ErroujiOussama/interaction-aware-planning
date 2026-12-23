@@ -1,0 +1,21 @@
+name: smg_doorway
+description: >
+  Doorway of the SMGLib benchmark (Chandra et al., Social Mini-Games): two robots
+  meet head-on at a 4 m opening. Geometry, starts, goals, radius and speed of the
+  class StandardizedEnvironment, SMGLib commit 2e901ae. SMGLib draws the walls as
+  rows of discs, here they are solid and 0.2 m thick.
+dt: 0.1
+t_max: 40.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.3, v_max: 1.0, w_max: 2.0}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 4.0        # [m] z of the flow rate
+map:
+  bounds: [-6, -8, 6, 8]
+  rects:
+    - [-0.1, 2, 0.1, 8]
+    - [-0.1, -8, 0.1, -2]
+robots:
+  - {start: [-3.0, -0.5], goal: [3.0, 0.5]}
+  - {start: [3.0, 0.5], goal: [-3.0, -0.5]}

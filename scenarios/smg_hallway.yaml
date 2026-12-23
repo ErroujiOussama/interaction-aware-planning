@@ -1,0 +1,17 @@
+name: smg_hallway
+description: >
+  Hallway of the SMGLib benchmark: two robots cross head-on in a 4 m wide hallway.
+  Geometry, starts, goals, radius and speed of the class StandardizedEnvironment,
+  SMGLib commit 2e901ae.
+dt: 0.1
+t_max: 40.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.3, v_max: 1.0, w_max: 2.0}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 4.0        # [m] z of the flow rate
+map:
+  bounds: [-6, -2, 6, 2]
+robots:
+  - {start: [-4.0, -0.3], goal: [4.0, 0.3]}
+  - {start: [4.0, 0.3], goal: [-4.0, -0.3]}

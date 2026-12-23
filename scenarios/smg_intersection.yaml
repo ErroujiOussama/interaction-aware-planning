@@ -1,0 +1,22 @@
+name: smg_intersection
+description: >
+  Intersection of the SMGLib benchmark: two robots on perpendicular 4 m wide
+  corridors reach the centre at the same time. Geometry, starts, goals, radius and
+  speed of the class StandardizedEnvironment, SMGLib commit 2e901ae.
+dt: 0.1
+t_max: 40.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.3, v_max: 1.0, w_max: 2.0}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 4.0        # [m] z of the flow rate
+map:
+  bounds: [-6, -8, 6, 8]
+  rects:
+    - [-6, -8, -2, -2]
+    - [2, -8, 6, -2]
+    - [-6, 2, -2, 8]
+    - [2, 2, 6, 8]
+robots:
+  - {start: [-4.0, -0.5], goal: [4.0, 0.5]}
+  - {start: [-0.5, -4.0], goal: [0.5, 4.0]}

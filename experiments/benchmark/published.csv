@@ -1,0 +1,34 @@
+game,method,collision_pct,deadlock_pct,delta_v,path_deviation,makespan_ratio
+doorway,Wang et al.,0,0,0.380,1.874,2.680
+doorway,ORCA-MAPF,0,0,0.100,0.000,3.040
+doorway,Auction-based,0,0,0.220,0.145,3.370
+doorway,IMPC-DR,0,0,0.080,0.160,1.530
+doorway,CADRL,50,0,0.036,1.000,3.500
+doorway,GBPPlanner,0,0,0.015,2.670,1.250
+doorway,MPC + liveness,0,0,0.270,0.912,1.274
+doorway,NH-ORCA,0,100,,,
+doorway,NH-TTC,0,100,,,
+doorway,MPC-CBF,0,100,,,
+doorway,Chandra et al. (theirs),0,0,0.001,0.089,1.005
+intersection,Wang et al.,0,0,0.300,0.400,1.900
+intersection,ORCA-MAPF,0,0,0.250,0.000,2.220
+intersection,Auction-based,0,0,0.290,0.111,2.240
+intersection,IMPC-DR,0,0,0.080,0.151,1.130
+intersection,CADRL,0,0,0.031,1.220,2.000
+intersection,GBPPlanner,0,0,0.017,7.520,0.710
+intersection,MPC + liveness,0,0,0.340,0.922,1.298
+intersection,NH-ORCA,0,100,,,
+intersection,NH-TTC,0,100,,,
+intersection,MPC-CBF,0,100,,,
+intersection,Chandra et al. (theirs),0,0,0.002,0.066,1.005
+hallway,Wang et al.,0,0,0.055,0.327,1.160
+hallway,ORCA-MAPF,0,0,0.110,1.990,1.030
+hallway,Auction-based,0,0,0.008,0.190,1.440
+hallway,IMPC-DR,0,0,0.135,0.194,2.080
+hallway,CADRL,0,0,0.047,1.000,1.000
+hallway,GBPPlanner,0,0,0.018,1.590,1.000
+hallway,MPC + liveness,0,0,0.290,0.824,1.315
+hallway,NH-ORCA,0,100,,,
+hallway,NH-TTC,0,100,,,
+hallway,MPC-CBF,0,100,,,
+hallway,Chandra et al. (theirs),0,0,0.001,0.047,1.005

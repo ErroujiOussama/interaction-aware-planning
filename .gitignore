@@ -7,3 +7,10 @@ build/
 install/
 log/
 results/
+
+# kept on this computer only
+/archive/
+/video/
+/docs/*
+!/docs/media/
+/experiments/campaign/figures/

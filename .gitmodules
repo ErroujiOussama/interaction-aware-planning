@@ -1,4 +1,4 @@
 [submodule "simulator/lib/PythonRobotics"]
-	path = simulator/lib/PythonRobotics
+	path = third_party/PythonRobotics
 	url = https://github.com/AtsushiSakai/PythonRobotics.git
 	shallow = true
