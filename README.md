@@ -2,9 +2,11 @@
 
 Decentralized collision avoidance for mobile robots that share a doorway, a hallway or a crossing without knowing the plans of the others. Six planners are compared in a 2D simulator, then on TurtleBot3 robots with lidar in Gazebo.
 
-![Four TurtleBot3 in a doorway, a hallway and an intersection](docs/media/benchmark_gazebo.gif)
+![Four TurtleBot3 cross a 0.5 m door](docs/media/doorway.gif)
 
-*`mpc_cbf` with four TurtleBot3 in Gazebo, at 4x speed (one run per scenario).*
+*Four TurtleBot3 take turns at a 0.5 m door with `mpc_cbf`, at 4x speed. All the animations use the poses recorded in Gazebo, rendered in Blender. [Full video](docs/media/four_robots.mp4)*
+
+![Four TurtleBot3 in a hallway, then in an intersection](docs/media/hallway_intersection.gif)
 
 ## Planners
 
@@ -29,6 +31,10 @@ Scenarios and metrics follow the [Social Mini-Games benchmark](experiments/bench
 | Hallway (1 m) | 4 | 0 | 10 | 4 | 9 | **10** |
 | Intersection | 2 | 10 | 10 | 10 | 10 | **10** |
 | Intersection | 4 | 0 | 10 | 10 | 10 | **10** |
+
+![The six planners at the door](docs/media/comparison_doorway.gif)
+
+*The six planners in Gazebo, from the same start (one run each). `orca` stays blocked; `ibr_mpc` too, then touches a wall after the part shown.*
 
 At a door, `mpc_cbf` keeps the robots in order with a second barrier function, without communication: see the [method, its properties and its limits](experiments/benchmark/ORDER_BARRIER.md).
 
