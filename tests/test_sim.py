@@ -21,7 +21,9 @@ from simulation import create_planners, simulate  # noqa: E402
 
 # known failures: the first robot planned takes the middle of the hallway; two robots that
 # arrive at a door from the same side have no priority between them
-KNOWN_FAILURES = {("tb3_hallway", "prioritized"), ("tb3_doorway", "mpc_cbf")}
+KNOWN_FAILURES = {("tb3_hallway", "prioritized"), ("tb3_hallway_4", "prioritized"),
+                  ("tb3_intersection_4", "prioritized"),
+                  ("tb3_doorway", "mpc_cbf"), ("tb3_doorway_4", "mpc_cbf")}
 
 
 def run(scenario_name, planner, seed=0):
@@ -34,7 +36,8 @@ def test_scenarios_load():
     expected = {"corridor_2": 2, "crossing_4": 4, "doorway_4": 4,
                 "circle_swap_4": 4, "circle_swap_8": 8, "circle_swap_16": 16,
                 "smg_doorway": 2, "smg_hallway": 2, "smg_intersection": 2,
-                "tb3_doorway": 2, "tb3_hallway": 2, "tb3_intersection": 2}
+                "tb3_doorway": 2, "tb3_hallway": 2, "tb3_intersection": 2,
+                "tb3_doorway_4": 4, "tb3_hallway_4": 4, "tb3_intersection_4": 4}
     for name, n_robots in expected.items():
         assert len(scenario.load(name).build_world().robots) == n_robots
 

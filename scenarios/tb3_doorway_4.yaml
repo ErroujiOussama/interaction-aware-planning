@@ -1,0 +1,24 @@
+name: tb3_doorway_4
+description: >
+  tb3_doorway with four TurtleBot3 Burger robots: two on each side of the 0.5 m
+  door, all of them want to go to the other side. The goals are away from the
+  queues, so that a robot that has arrived does not block the others.
+  The disc of 0.195 m (0.07 + 0.125) is the one that contains the whole robot around the control
+  point of the ROS 2 node (robot_node.py), which can move in any direction.
+dt: 0.1
+t_max: 120.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.195, v_max: 0.22, w_max: 2.84}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 0.5        # [m] z of the flow rate
+map:
+  bounds: [-3, -2, 3, 2]
+  rects:
+    - [-0.05, 0.25, 0.05, 2]
+    - [-0.05, -2, 0.05, -0.25]
+robots:
+  - {start: [-1.73, 0.5], goal: [1.73, 1.2]}
+  - {start: [-1.73, -0.5], goal: [1.73, -1.2]}
+  - {start: [1.73, 0.5], goal: [-1.73, 1.2]}
+  - {start: [1.73, -0.5], goal: [-1.73, -1.2]}

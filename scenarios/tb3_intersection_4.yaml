@@ -1,0 +1,26 @@
+name: tb3_intersection_4
+description: >
+  tb3_intersection with four TurtleBot3 Burger robots, one on each arm as in the
+  experiments of Chandra et al. (DT-CBF paper, section 6.2). They all go straight
+  and reach the centre at the same time.
+  The disc of 0.195 m (0.07 + 0.125) is the one that contains the whole robot around the control
+  point of the ROS 2 node (robot_node.py), which can move in any direction.
+dt: 0.1
+t_max: 120.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.195, v_max: 0.22, w_max: 2.84}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 1.6        # [m] z of the flow rate
+map:
+  bounds: [-3, -3, 3, 3]
+  rects:
+    - [-3, -3, -0.8, -0.8]
+    - [0.8, -3, 3, -0.8]
+    - [-3, 0.8, -0.8, 3]
+    - [0.8, 0.8, 3, 3]
+robots:
+  - {start: [-1.8, 0.0], goal: [1.8, 0.0]}
+  - {start: [1.8, 0.0], goal: [-1.8, 0.0]}
+  - {start: [0.0, -1.8], goal: [0.0, 1.8]}
+  - {start: [0.0, 1.8], goal: [0.0, -1.8]}

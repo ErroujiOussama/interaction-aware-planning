@@ -1,6 +1,7 @@
 """Social Mini-Games benchmark: our planners in the doorway, hallway and intersection.
 
     python run_benchmark.py              # all the runs -> results/benchmark.csv, then the tables
+    python run_benchmark.py --scenarios tb3_doorway_4   # only some scenarios, the others are kept
     python run_benchmark.py --tables     # only the tables, from the saved results
 
 The published values (published.csv) are the table 3 of Chandra et al., "Deadlock-free, Safe, and
@@ -26,8 +27,10 @@ import metrics  # noqa: E402
 import scenario as scenario_module  # noqa: E402
 from simulation import simulate  # noqa: E402
 
-GAMES = ["doorway", "hallway", "intersection"]
-FAMILIES = ["smg", "tb3"]   # SMGLib geometry, and TurtleBot3 in the dimensions of the paper
+# smg: SMGLib geometry; tb3: TurtleBot3 in the dimensions of the paper, with 2 and 4 robots
+SCENARIOS = ["smg_doorway", "smg_hallway", "smg_intersection",
+             "tb3_doorway", "tb3_hallway", "tb3_intersection",
+             "tb3_doorway_4", "tb3_hallway_4", "tb3_intersection_4"]
 PLANNERS = ["naive", "prioritized", "orca", "mpc_cv", "ibr_mpc", "mpc_cbf"]
 
 
@@ -51,10 +54,10 @@ def mean_std(values, digits):
 def print_tables(table):
     """One table per scenario. The benchmark metrics are averaged over the successful runs."""
     published = pd.read_csv(HERE / "published.csv")
-    for family in FAMILIES:
-        for game in GAMES:
-            rows = table[table.scenario == f"{family}_{game}"]
-            print(f"\n### {family}_{game}\n")
+    for name in SCENARIOS:
+        rows = table[table.scenario == name]
+        if len(rows) > 0:
+            print(f"\n### {name}\n")
             print("| Method | Success | Collision | Deadlock | Avg ΔV [m/s] | Path deviation [m] "
                   "| Makespan ratio | Flow rate [1/(m s)] | Delay [s] |")
             print("|---|---|---|---|---|---|---|---|---|")
@@ -82,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seeds", type=int, default=10)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--scenarios", nargs="+", default=SCENARIOS)
     parser.add_argument("--tables", action="store_true", help="only print the tables of the saved results")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -89,14 +93,16 @@ def main():
 
     if not args.tables:
         RESULTS.mkdir(exist_ok=True)
-        jobs = [(f"{family}_{game}", planner, seed)
-                for seed in range(args.seeds) for family in FAMILIES for game in GAMES for planner in PLANNERS]
+        jobs = [(name, planner, seed)
+                for seed in range(args.seeds) for name in args.scenarios for planner in PLANNERS]
+        old = pd.read_csv(file) if file.exists() else pd.DataFrame(columns=["scenario"])
+        old = old[~old.scenario.isin(args.scenarios)]
         rows = []
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             for job, row in zip(jobs, pool.map(run_one, jobs)):
                 rows.append(row)
                 print(f"[{len(rows):3d}/{len(jobs)}] {str(job):<45} success={row['success']}", flush=True)
-                pd.DataFrame(rows).to_csv(file, index=False)
+                pd.concat([old, pd.DataFrame(rows)] if len(old) > 0 else [pd.DataFrame(rows)]).to_csv(file, index=False)
     print_tables(pd.read_csv(file))
 
 

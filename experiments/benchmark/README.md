@@ -3,10 +3,10 @@
 Base of comparison with published methods: the doorway, hallway and intersection of
 [SMGLib](https://github.com/CRAL-UVA/SMGLib) (Chandra et al., survey: arXiv 2508.13459, Autonomous Robots 2026).
 
-    python run_benchmark.py             # 6 scenarios x 6 planners x 10 seeds -> results/benchmark.csv
+    python run_benchmark.py             # 9 scenarios x 6 planners x 10 seeds -> results/benchmark.csv
     python run_benchmark.py --tables    # only the tables, with the published values
 
-## Scenarios (2 robots, `scenarios/`)
+## Scenarios (`scenarios/`, 2 robots unless noted)
 
 | Scenario | Geometry | Robot |
 |---|---|---|
@@ -14,6 +14,7 @@ Base of comparison with published methods: the doorway, hallway and intersection
 | `tb3_doorway` | DT-CBF paper (arXiv 2308.10966, section 6.2): 0.5 m door, both robots 1.8 m away on the same side | TurtleBot3, 0.22 m/s |
 | `tb3_intersection` | same paper: arms between 1.5 and 2 m (1.6 m here) | TurtleBot3 |
 | `tb3_hallway` | 1 m wide. **Our choice**, the papers give no width | TurtleBot3 |
+| `tb3_doorway_4`, `tb3_hallway_4`, `tb3_intersection_4` | the same with 4 robots: two per side, two per direction, one per arm | TurtleBot3 |
 
 The disc of the TurtleBot3 (0.195 m) contains the whole robot around the control point of the ROS 2 node.
 
