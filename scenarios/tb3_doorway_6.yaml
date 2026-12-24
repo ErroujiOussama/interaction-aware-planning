@@ -1,0 +1,23 @@
+name: tb3_doorway_6
+description: >
+  tb3_doorway with six TurtleBot3 Burger robots, three on each side of the 0.5 m
+  door. Not used to design the planners: it checks that they scale.
+dt: 0.1
+t_max: 180.0
+goal_tol: 0.1
+model: single_integrator
+robot: {radius: 0.195, v_max: 0.22, w_max: 2.84}
+noise: {start: 0.03, goal: 0.0}
+gap_width: 0.5        # [m] z of the flow rate
+map:
+  bounds: [-4, -3, 4, 3]
+  rects:
+    - [-0.05, 0.25, 0.05, 3]
+    - [-0.05, -3, 0.05, -0.25]
+robots:
+  - {start: [-1.73, 0.8], goal: [2.5, 1.8]}
+  - {start: [-1.73, 0.0], goal: [3.0, 0.0]}
+  - {start: [-1.73, -0.8], goal: [2.5, -1.8]}
+  - {start: [1.73, 0.8], goal: [-2.5, 1.8]}
+  - {start: [1.73, 0.0], goal: [-3.0, 0.0]}
+  - {start: [1.73, -0.8], goal: [-2.5, -1.8]}

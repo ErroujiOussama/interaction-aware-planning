@@ -14,7 +14,9 @@ Next steps of the horizon. The neighbors are predicted at constant velocity, and
 distance is linearized around the previous plan. These constraints have a slack.
 
 Deadlocks. Where the path is too narrow for two robots, the closest robot goes
-first. The others wait beside the entrance and leave the way out free.
+first. The others wait beside the entrance and leave the way out free. The robots of
+the same side keep their order with a second barrier, on the distance to the passage
+(see experiments/benchmark/ORDER_BARRIER.md).
 """
 
 import casadi as ca
@@ -65,6 +67,11 @@ class Gate:
     def distance(self, p):
         return np.linalg.norm(self.points - p, axis=1).min()
 
+    def direction(self, p):
+        """Unit vector from p to the closest point of the gate."""
+        to_gate = self.points[np.linalg.norm(self.points - p, axis=1).argmin()] - p
+        return to_gate / max(np.linalg.norm(to_gate), 1e-9)
+
 
 class MpcCbfPlanner(Planner):
     defaults = {
@@ -87,6 +94,11 @@ class MpcCbfPlanner(Planner):
         "exit_dist": 0.8,      # [m] a robot that comes out is waited for until this distance
         "wait_back": 0.8,      # [m] waiting point: distance before the entrance ...
         "wait_side": 0.9,      # [m] ... and to the side
+        "order": True,         # order between the robots that enter from the same side
+        "order_gap": 0.5,      # [m] the next robot stays this much farther from the entrance
+        "tie": 0.05,           # [m] smaller differences of distance are a tie
+        "side_tie": 0.3,       # [m] same for robots of opposite sides
+        "leave_speed": 0.4,    # fraction of v_max: slower robots do not count as going away
         "patience": 3.0,       # [s] a robot that does not move for this time loses its priority
     }
 
@@ -95,6 +107,7 @@ class MpcCbfPlanner(Planner):
         self.path = GlobalPath(ctx.static_map, ctx.start, ctx.goal, ctx.spec.radius)
         self.path_to_draw = self.path.points
         self.gates = self.find_gates()
+        self.coming_out = {}      # (neighbor id, gate) -> True if it was seen in the gate or behind it
         self.last_move = {}       # neighbor id -> last time it was seen moving
         self.positions = None     # last plan
         self.build_qp()
@@ -109,6 +122,8 @@ class MpcCbfPlanner(Planner):
 
         two_robots = 4 * self.ctx.spec.radius + 2 * self.params["margin"]
         passages = [passage(point, self.ctx.static_map.segments) for point in points]
+        self.samples = np.array(points)
+        self.widths = np.array([width for width, _ in passages])
         narrow = [width < two_robots for width, _ in passages] + [False]
 
         gates = []
@@ -123,7 +138,57 @@ class MpcCbfPlanner(Planner):
                 first = None
         return gates
 
-    def goes_first(self, nb, gate, own_distance, t):
+    def plan_margin(self, p):
+        """Margin of the horizon. Two robots that pass each other must be able to respect it."""
+        params = self.params
+        near = np.linalg.norm(self.samples - p, axis=1) < 1.0
+        two_robots = 4 * self.ctx.spec.radius + 2 * params["margin"]
+        widths = self.widths[near & (self.widths >= two_robots)]
+        if not params["order"] or len(widths) == 0:
+            return params["plan_margin"]
+        room = widths.min() - 4 * self.ctx.spec.radius - params["margin"] - 2 * params["wall_margin"] - 0.02
+        return min(params["plan_margin"], max(room, 0.0))
+
+    def is_before(self, nb, gate, p, same_side):
+        """Order of two robots for a gate: the closest one first.
+
+        Tie on the same side: order of the coordinates. Tie between the two sides: the
+        direction of the robots decides, noise cannot change it. All the robots know the
+        map, so they find the same order without communication and without memory."""
+        difference = gate.distance(p) - gate.distance(nb.p)   # > 0: the neighbor is closer
+        if abs(difference) > self.params["tie" if same_side else "side_tie"]:
+            return difference > 0
+        if same_side:
+            return tuple(nb.p) < tuple(p)
+        main = gate.axis[np.abs(gate.axis).argmax()]   # the axis of the neighbor is the opposite one
+        return main < 0
+
+    def order_limits(self, obs, neighbors):
+        """Order barrier: h = d_own - d_first - order_gap >= 0 for the robots of the same side that go first.
+
+        Returns limits (direction, speed) of the next velocity, and True if the robot is in the way."""
+        limits, in_the_way = [], False
+        if not self.params["order"]:
+            return limits, in_the_way
+        for gate in self.gates:
+            distance = gate.distance(obs.p)
+            if distance > self.params["gate_dist"] or gate.axis @ (gate.entrance - obs.p) < 0.05:
+                continue
+            for nb in neighbors:
+                if gate.axis @ (nb.p - gate.entrance) > 0 or gate.distance(nb.p) > self.params["gate_dist"]:
+                    continue   # not on this side
+                if obs.t - self.last_move.get(nb.id, obs.t) > self.params["patience"]:
+                    continue
+                if -nb.v @ gate.direction(nb.p) > self.params["leave_speed"] * self.ctx.spec.v_max:
+                    continue   # it goes away from the gate
+                if self.is_before(nb, gate, obs.p, True):
+                    h = distance - gate.distance(nb.p) - self.params["order_gap"]
+                    limits.append((gate.direction(obs.p), self.params["gamma"] * max(h, 0) / (2 * self.ctx.dt)))
+                    in_the_way |= h < 0 and distance < self.params["order_gap"]
+            break
+        return limits, in_the_way
+
+    def goes_first(self, nb, gate, p, own_distance, t):
         """True if the neighbor nb uses the gate before the robot."""
         speed = np.linalg.norm(nb.v)
         if speed > MOVING_SPEED or nb.id not in self.last_move:
@@ -134,10 +199,23 @@ class MpcCbfPlanner(Planner):
         distance = gate.distance(nb.p)
         inside = distance < 0.05
         on_my_side = gate.axis @ (nb.p - gate.center) < 0
-        if nb.v @ (nb.p - gate.center) > MOVING_SPEED * speed and not inside:   # it moves away
-            return on_my_side and distance < self.params["exit_dist"]
+        moves_away = nb.v @ (nb.p - gate.center) > MOVING_SPEED * speed and not inside
+        if self.params["order"]:
+            moves_away &= -nb.v @ gate.direction(nb.p) > self.params["leave_speed"] * self.ctx.spec.v_max
+        key = (nb.id, id(gate))
+        if inside or not on_my_side:
+            self.coming_out[key] = True
+        elif key not in self.coming_out:
+            self.coming_out[key] = bool(moves_away)
+        elif distance > self.params["exit_dist"]:
+            self.coming_out[key] = False
+        if moves_away:
+            comes_out = self.coming_out[key] or not self.params["order"]
+            return on_my_side and comes_out and distance < self.params["exit_dist"]
         if on_my_side and not (inside and nb.v @ gate.axis < 0):
             return False   # same direction as the robot: no conflict
+        if self.params["order"]:
+            return inside or self.is_before(nb, gate, p, on_my_side)
         return distance < own_distance - 0.02
 
     def waiting_point(self, obs, neighbors):
@@ -146,15 +224,29 @@ class MpcCbfPlanner(Planner):
             distance = gate.distance(obs.p)
             if distance > self.params["gate_dist"] or gate.axis @ (gate.entrance - obs.p) < 0.05:
                 continue   # far away, inside or already behind
-            if not any([self.goes_first(nb, gate, distance, obs.t) for nb in neighbors]):
+            if not any([self.goes_first(nb, gate, obs.p, distance, obs.t) for nb in neighbors]):
                 return None
             right = np.array([gate.axis[1], -gate.axis[0]])
-            for side in (self.params["wait_side"], -self.params["wait_side"], 0.0):
-                point = gate.entrance - self.params["wait_back"] * gate.axis + side * right
+            on_the_left, row = self.place_in_queue(obs, neighbors, gate, right)
+            first_side = -self.params["wait_side"] if on_the_left else self.params["wait_side"]
+            back = self.params["wait_back"] + row * self.params["order_gap"]
+            for side in (first_side, -first_side, 0.0):
+                point = gate.entrance - back * gate.axis + side * right
                 if self.ctx.static_map.distance(point) > obs.spec.radius + 0.05:
                     return point
             return obs.p
         return None
+
+    def place_in_queue(self, obs, neighbors, gate, right):
+        """The waiting robots of one side form two lines, beside the exit: (left line?, row)."""
+        if not self.params["order"]:
+            return False, 0
+        others = [nb.p @ right for nb in neighbors
+                  if gate.axis @ (nb.p - gate.entrance) < 0 and gate.distance(nb.p) < self.params["gate_dist"]
+                  and not self.coming_out.get((nb.id, id(gate)), False)]
+        index = sum(other > obs.p @ right for other in others)   # number of robots more to the right
+        n = len(others) + 1
+        return (False, index) if index < (n + 1) // 2 else (True, n - 1 - index)
 
     # ------------------------------------------------------------ QP
 
@@ -179,7 +271,7 @@ class MpcCbfPlanner(Planner):
         angles = 2 * np.pi * np.arange(N_SIDES) / N_SIDES
         self.speed_rows = np.kron(np.eye(H), np.column_stack([np.cos(angles), np.sin(angles)]))
 
-        self.n_rows = N_SIDES * H + params["max_walls"] * H + N + N * H + N
+        self.n_rows = N_SIDES * H + params["max_walls"] * H + N + N * H + N + N
         shapes = {"h": ca.Sparsity.dense(self.n_u + N, self.n_u + N),
                   "a": ca.Sparsity.dense(self.n_rows, self.n_u + N)}
         self.qp = ca.conic("qp", "daqp", shapes, {"error_on_fail": False})
@@ -196,7 +288,7 @@ class MpcCbfPlanner(Planner):
             limits.append((-normal, max(normal @ obs.p - offset, 0) / dt))
         return limits
 
-    def solve(self, obs, target, neighbors, limits, halfplanes):
+    def solve(self, obs, target, neighbors, limits, halfplanes, order):
         """Velocities (H, 2) of the plan, None if the solver fails."""
         params, dt, H, n_u = self.params, self.ctx.dt, self.params["H"], self.n_u
         v_max = obs.spec.v_max
@@ -221,8 +313,13 @@ class MpcCbfPlanner(Planner):
             rows[n, :2] = normal
             bounds[n] = speed
             n += 1
+        for normal, speed in order[:params["max_neighbors"]]:
+            rows[n, :2] = normal
+            bounds[n] = speed
+            n += 1
+        plan_margin = self.plan_margin(obs.p)
         for j, nb in enumerate(neighbors):
-            safe_dist = obs.spec.radius + nb.radius + params["margin"] + params["plan_margin"]
+            safe_dist = obs.spec.radius + nb.radius + params["margin"] + plan_margin
             predicted = constant_velocity(nb.p, nb.v, H, dt)[1:]
             for k in range(H):
                 normal = guess[k] - predicted[k]
@@ -257,19 +354,23 @@ class MpcCbfPlanner(Planner):
         neighbors = [nb for nb in neighbors if np.linalg.norm(nb.p - obs.p) < params["neighbor_dist"]]
 
         target = self.waiting_point(obs, neighbors)
+        order, in_the_way = self.order_limits(obs, neighbors)
+        if in_the_way and target is None:
+            gate = min(self.gates, key=lambda g: g.distance(obs.p))
+            target = obs.p - 0.5 * gate.axis
         if target is None:
             target = self.path.visible_target(obs.p, obs.spec.radius, obs.spec.v_max * params["H"] * self.ctx.dt)
 
         halfplanes = wall_halfplanes(self.ctx.static_map, obs.p, obs.spec.radius + params["wall_margin"],
                                      params["wall_dist"], params["max_walls"])
         limits = self.approach_limits(obs, neighbors, halfplanes)
-        velocities = self.solve(obs, target, neighbors[:params["max_neighbors"]], limits, halfplanes)
+        velocities = self.solve(obs, target, neighbors[:params["max_neighbors"]], limits, halfplanes, order)
         if velocities is None:
             return np.zeros(2)
 
         # the limits are also applied here, so that they do not depend on the precision of the solver
         u = velocities[0] * min(1.0, obs.spec.v_max / max(np.linalg.norm(velocities[0]), 1e-9))
-        for normal, speed in limits:
+        for normal, speed in limits + order:
             if normal @ u > speed + TOLERANCE:
                 u = u * speed / (normal @ u)
         if obs.spec.model == SINGLE_INTEGRATOR:

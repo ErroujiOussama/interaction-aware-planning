@@ -15,19 +15,24 @@ Decentralized collision avoidance for mobile robots that share a doorway, a hall
 | `orca` | reciprocal velocity obstacles |
 | `mpc_cv` | MPC, neighbors predicted at constant velocity |
 | `ibr_mpc` | MPC, iterated best response with the closest neighbors |
-| `mpc_cbf` | convex MPC with control barrier functions and priorities in narrow passages |
+| `mpc_cbf` | convex MPC with control barrier functions for the safety and for the passing order in narrow passages |
 
 ## Results
 
-Scenarios and metrics follow the [Social Mini-Games benchmark](experiments/benchmark/README.md). Two TurtleBot3, 2D simulator, successful runs out of 10:
+Scenarios and metrics follow the [Social Mini-Games benchmark](experiments/benchmark/README.md). TurtleBot3 robots, 2D simulator, successful runs out of 10:
 
-| Scenario | `prioritized` | `orca` | `mpc_cv` | `ibr_mpc` | `mpc_cbf` |
-|---|---|---|---|---|---|
-| Doorway (0.5 m) | 10 | 9 | 10 | 10 | 0 |
-| Hallway (1 m) | 0 | 10 | 10 | 10 | 10 |
-| Intersection | 10 | 10 | 10 | 10 | 10 |
+| Scenario | Robots | `prioritized` | `orca` | `mpc_cv` | `ibr_mpc` | `mpc_cbf` |
+|---|---|---|---|---|---|---|
+| Doorway (0.5 m) | 2 | 10 | 9 | 10 | 10 | **10** |
+| Doorway (0.5 m) | 4 | 10 | 0 | 0 | 8 | **10** |
+| Hallway (1 m) | 2 | 0 | 10 | 10 | 10 | **10** |
+| Hallway (1 m) | 4 | 0 | 10 | 4 | 9 | **10** |
+| Intersection | 2 | 10 | 10 | 10 | 10 | **10** |
+| Intersection | 4 | 0 | 10 | 10 | 10 | **10** |
 
-In Gazebo, `mpc_cbf` succeeded in the three scenarios with two and with four robots (one run each). In the 2D doorway it blocks, because it has no priority rule for robots that arrive from the same side.
+At a door, `mpc_cbf` keeps the robots in order with a second barrier function, without communication: see the [method, its properties and its limits](experiments/benchmark/ORDER_BARRIER.md).
+
+In Gazebo, with lidar, `mpc_cbf` succeeded in its 12 runs without contact: 4 starts at the door with two robots, 4 with four robots, and one run of each other scenario.
 
 ## Quick start
 

@@ -86,6 +86,8 @@ def main():
     parser.add_argument("--seeds", type=int, default=10)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--scenarios", nargs="+", default=SCENARIOS)
+    parser.add_argument("--planners", nargs="+", default=PLANNERS)
+    parser.add_argument("--missing", action="store_true", help="keep the saved runs, only do the missing ones")
     parser.add_argument("--tables", action="store_true", help="only print the tables of the saved results")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -94,9 +96,13 @@ def main():
     if not args.tables:
         RESULTS.mkdir(exist_ok=True)
         jobs = [(name, planner, seed)
-                for seed in range(args.seeds) for name in args.scenarios for planner in PLANNERS]
+                for seed in range(args.seeds) for name in args.scenarios for planner in args.planners]
         old = pd.read_csv(file) if file.exists() else pd.DataFrame(columns=["scenario"])
-        old = old[~old.scenario.isin(args.scenarios)]
+        if args.missing:
+            done = set(zip(old.scenario, old.planner, old.seed))
+            jobs = [job for job in jobs if job not in done]
+        else:
+            old = old[~(old.scenario.isin(args.scenarios) & old.planner.isin(args.planners))]
         rows = []
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             for job, row in zip(jobs, pool.map(run_one, jobs)):
