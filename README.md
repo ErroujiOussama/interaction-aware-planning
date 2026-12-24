@@ -1,4 +1,7 @@
-# Interaction-aware multi-robot planning
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner_dark.svg">
+  <img src="docs/media/banner_light.svg" alt="Interaction-aware multi-robot planning" width="100%">
+</picture>
 
 Decentralized collision avoidance for mobile robots that share a doorway, a hallway or a crossing without knowing the plans of the others. Six planners are compared in a 2D simulator, then on TurtleBot3 robots with lidar in Gazebo.
 
